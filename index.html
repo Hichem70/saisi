@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة الجداول الدراسية</title>
+    <style>
+        :root {
+            --bg-primary: #1e1e1e;
+            --bg-secondary: #252526;
+            --bg-tertiary: #333333;
+            --text-primary: #cccccc;
+            --text-secondary: #9cdcfe;
+            --accent: #0e639c;
+            --accent-hover: #1177bb;
+            --border: #454545;
+            --success: #4ec9b0;
+            --error: #f48771;
+            --warning: #dcdcaa;
+            --modal-overlay: rgba(0, 0, 0, 0.7);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            direction: rtl;
+            overflow-x: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 250px;
+            background-color: var(--bg-secondary);
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            background-color: var(--bg-tertiary);
+            border-bottom: 1px solid var(--border);
+            text-align: center;
+        }
+
+        .sidebar-header h2 {
+            color: var(--text-secondary);
+            font-size: 16px;
+        }
+
+        .nav-menu {
+            list-style: none;
+            padding: 10px 0;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .nav-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: background-color 0.2s;
+            border-right: 3px solid transparent;
+        }
+
+        .nav-item:hover {
+            background-color: var(--bg-tertiary);
+        }
+
+        .nav-item.active {
+            background-color: var(--bg-tertiary);
+            border-right-color: var(--accent);
+            color: var(--text-secondary);
+        }
+
+        .nav-item svg {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .page-title {
+            font-size: 24px;
+            color: var(--text-secondary);
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: background-color 0.2s;
+        }
+
+        .btn-primary {
+            background-color: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .btn-danger {
+            background-color: var(--error);
+            color: white;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        /* Table */
+        .table-container {
+            background-color: var(--bg-secondary);
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: right;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background-color: var(--bg-tertiary);
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background-color: var(--bg-tertiary);
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--modal-overlay);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background-color: var(--bg-secondary);
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            color: var(--text-secondary);
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 24px;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-close:hover {
+            color: var(--error);
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 12px;
+            background-color: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        select.form-control {
+            cursor: pointer;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .modal-footer {
+            padding: 15px 20px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        /* Page visibility */
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        /* Alert */
+        .alert {
+            padding: 12px 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .alert-error {
+            background-color: rgba(244, 135, 113, 0.2);
+            border: 1px solid var(--error);
+            color: var(--error);
+        }
+
+        .alert-success {
+            background-color: rgba(78, 201, 176, 0.2);
+            border: 1px solid var(--success);
+            color: var(--success);
+        }
+
+        .alert.show {
+            display: block;
+        }
+
+        /* Timetable specific */
+        .timetable-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 1px;
+            background-color: var(--border);
+            border: 1px solid var(--border);
+        }
+
+        .timetable-cell {
+            background-color: var(--bg-secondary);
+            padding: 10px;
+            min-height: 80px;
+        }
+
+        .timetable-header {
+            background-color: var(--bg-tertiary);
+            padding: 10px;
+            text-align: center;
+            font-weight: bold;
+            color: var(--text-secondary);
+        }
+
+        .course-card {
+            background-color: var(--accent);
+            padding: 8px;
+            border-radius: 4px;
+            margin-bottom: 5px;
+            font-size: 12px;
+        }
+
+        .course-card h4 {
+            color: white;
+            margin-bottom: 4px;
+        }
+
+        .course-card p {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 11px;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>📚 نظام إدارة الجداول</h2>
+            </div>
+            <ul class="nav-menu">
+                <li class="nav-item active" data-page="fiche-cours">
+                    <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z"/><path d="M7 7h10v2H7zm0 4h10v2H7zm0 4h7v2H7z"/></svg>
+                    جدول الدروس
+                </li>
+                <li class="nav-item" data-page="jours">
+                    <svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 002 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
+                    الأيام
+                </li>
+                <li class="nav-item" data-page="niveaux">
+                    <svg viewBox="0 0 24 24"><path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z"/></svg>
+                    المستويات
+                </li>
+                <li class="nav-item" data-page="classes">
+                    <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+                    الأقسام
+                </li>
+                <li class="nav-item" data-page="salles">
+                    <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z"/><circle cx="12" cy="10" r="2"/></svg>
+                    القاعات
+                </li>
+                <li class="nav-item" data-page="matieres">
+                    <svg viewBox="0 0 24 24"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
+                    المواد
+                </li>
+                <li class="nav-item" data-page="grades">
+                    <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
+                    الرتب
+                </li>
+                <li class="nav-item" data-page="profs">
+                    <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                    الأساتذة
+                </li>
+                <li class="nav-item" data-page="prof-matiere">
+                    <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+                    مواد الأساتذة
+                </li>
+            </ul>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Fiche Cours Page -->
+            <div id="page-fiche-cours" class="page active">
+                <div class="page-header">
+                    <h1 class="page-title">📋 جدول الدروس</h1>
+                    <button class="btn btn-primary" onclick="openModal('fiche-cours')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                        إضافة درس
+                    </button>
+                </div>
+                <div id="alert-fiche-cours" class="alert"></div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>القسم</th>
+                                <th>المادة</th>
+                                <th>الأستاذ</th>
+                                <th>اليوم</th>
+                                <th>القاعة</th>
+                                <th>بداية</th>
+                                <th>نهاية</th>
+                                <th>إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fiche-cours-table"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Jours Page -->
+            <div id="page-jours" class="page">
+                <div class="page-header">
+                    <h1 class="page-title">📅 الأيام</h1>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>اسم اليوم</th>
+                            </tr>
+                        </thead>
+                        <tbody id="jours-table"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Niveaux Page -->
+            <div id="page-niveaux" class="page">
+                <div class="page-header">
+                    <h1 class="page-title">🎓 المستويات</h1>
+                    <button class="btn btn-primary" onclick="openModal('niveau')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                        إضافة مستوى
+                    </button>
+                </div>
+                <div id="alert-niveau" class="alert"></div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>اسم المستوى</th>
+                                <th>إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="niveaux-table"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Classes Page -->
+            <div id="page-classes" class="page">
+                <div class="page-header">
+                    <h1 class="page-title">👥 الأقسام</h1>
+                    <button class="btn btn-primary" onclick="openModal('classe')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                        إضافة قسم
+                    </button>
+                </div>
+                <div id="alert-classe" class="alert"></div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>اسم القسم</th>
+                                <th>المستوى</th>
+                                <th>عدد الطلاب</th>
+                                <th>إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="classes-table"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Salles Page -->
+            <div id="page-salles" class="page">
+                <div class="page-header">
+                    <h1 class="page-title">🏛️ القاعات</h1>
+                    <button class="btn btn-primary" onclick="openModal('salle')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                        إضافة قاعة
+                    </button>
+                </div>
+                <div id="alert-salle" class="alert"></div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>اسم القاعة</th>
+                                <th>السعة</th>
+                                <th>إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="salles-table"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Matieres Page -->
+            <div id="page-matieres" class="page">
+                <div class="page-header">
+                    <h1 class="page-title">📚 المواد</h1>
+                    <button class="btn btn-primary" onclick="openModal('matiere')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                        إضافة مادة
+                    </button>
+                </div>
+                <div id="alert-matiere" class="alert"></div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>اسم المادة</th>
+                                <th>اختيارية</th>
+                                <th>إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="matieres-table"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Grades Page -->
+            <div id="page-grades" class="page">
+                <div class="page-header">
+                    <h1 class="page-title">⭐ الرتب</h1>
+                    <button class="btn btn-primary" onclick="openModal('grade')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                        إضافة رتبة
+                    </button>
+                </div>
+                <div id="alert-grade" class="alert"></div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>التسمية</th>
+                                <th>إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="grades-table"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Profs Page -->
+            <div id="page-profs" class="page">
+                <div class="page-header">
+                    <h1 class="page-title">👨‍🏫 الأساتذة</h1>
+                    <button class="btn btn-primary" onclick="openModal('prof')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                        إضافة أستاذ
+                    </button>
+                </div>
+                <div id="alert-prof" class="alert"></div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>الاسم</th>
+                                <th>رقم التعريف</th>
+                                <th>الرتبة</th>
+                                <th>إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="profs-table"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Prof-Matiere Page -->
+            <div id="page-prof-matiere" class="page">
+                <div class="page-header">
+                    <h1 class="page-title">📖 مواد الأساتذة</h1>
+                    <button class="btn btn-primary" onclick="openModal('prof-matiere')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                        إضافة علاقة
+                    </button>
+                </div>
+                <div id="alert-prof-matiere" class="alert"></div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>الأستاذ</th>
+                                <th>المادة</th>
+                                <th>إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="prof-matiere-table"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Generic Modal -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title" class="modal-title"></h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body"></div>
+            <div class="modal-footer">
+                <button class="btn" style="background-color: var(--bg-tertiary);" onclick="closeModal()">إلغاء</button>
+                <button class="btn btn-primary" id="modal-save-btn">حفظ</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { ipcRenderer } = require('electron');
+
+        // Navigation
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', () => {
+                document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+                document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+                
+                item.classList.add('active');
+                const pageId = item.dataset.page;
+                document.getElementById(`page-${pageId}`).classList.add('active');
+                
+                loadPageData(pageId);
+            });
+        });
+
+        // Load data functions
+        async function loadPageData(page) {
+            switch(page) {
+                case 'jours':
+                    await loadJours();
+                    break;
+                case 'niveaux':
+                    await loadNiveaux();
+                    break;
+                case 'classes':
+                    await loadClasses();
+                    break;
+                case 'salles':
+                    await loadSalles();
+                    break;
+                case 'matieres':
+                    await loadMatieres();
+                    break;
+                case 'grades':
+                    await loadGrades();
+                    break;
+                case 'profs':
+                    await loadProfs();
+                    break;
+                case 'prof-matiere':
+                    await loadProfMatiere();
+                    break;
+                case 'fiche-cours':
+                    await loadFicheCours();
+                    break;
+            }
+        }
+
+        async function loadJours() {
+            const jours = await ipcRenderer.invoke('get-jours');
+            const tbody = document.getElementById('jours-table');
+            tbody.innerHTML = jours.map(j => `
+                <tr>
+                    <td>${j.nom}</td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadNiveaux() {
+            const niveaux = await ipcRenderer.invoke('get-niveaux');
+            const tbody = document.getElementById('niveaux-table');
+            tbody.innerHTML = niveaux.map(n => `
+                <tr>
+                    <td>${n.nom}</td>
+                    <td class="actions">
+                        <button class="btn btn-sm btn-primary" onclick="editNiveau(${n.id}, '${n.nom}')">✏️</button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteNiveau(${n.id})">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadClasses() {
+            const classes = await ipcRenderer.invoke('get-classes');
+            const niveaux = await ipcRenderer.invoke('get-niveaux');
+            const niveauMap = Object.fromEntries(niveaux.map(n => [n.id, n.nom]));
+            
+            const tbody = document.getElementById('classes-table');
+            tbody.innerHTML = classes.map(c => `
+                <tr>
+                    <td>${c.nom}</td>
+                    <td>${niveauMap[c.niveau_id] || '-'}</td>
+                    <td>${c.effectif || '-'}</td>
+                    <td class="actions">
+                        <button class="btn btn-sm btn-primary" onclick="editClasse(${c.id})">✏️</button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteClasse(${c.id})">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadSalles() {
+            const salles = await ipcRenderer.invoke('get-salles');
+            const tbody = document.getElementById('salles-table');
+            tbody.innerHTML = salles.map(s => `
+                <tr>
+                    <td>${s.nom}</td>
+                    <td>${s.capacity || '-'}</td>
+                    <td class="actions">
+                        <button class="btn btn-sm btn-primary" onclick="editSalle(${s.id})">✏️</button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteSalle(${s.id})">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadMatieres() {
+            const matieres = await ipcRenderer.invoke('get-matieres');
+            const tbody = document.getElementById('matieres-table');
+            tbody.innerHTML = matieres.map(m => `
+                <tr>
+                    <td>${m.nom}</td>
+                    <td>${m.is_optional ? '✅' : '❌'}</td>
+                    <td class="actions">
+                        <button class="btn btn-sm btn-primary" onclick="editMatiere(${m.id})">✏️</button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteMatiere(${m.id})">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadGrades() {
+            const grades = await ipcRenderer.invoke('get-grades');
+            const tbody = document.getElementById('grades-table');
+            tbody.innerHTML = grades.map(g => `
+                <tr>
+                    <td>${g.label}</td>
+                    <td class="actions">
+                        <button class="btn btn-sm btn-primary" onclick="editGrade(${g.id})">✏️</button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteGrade(${g.id})">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadProfs() {
+            const profs = await ipcRenderer.invoke('get-profs');
+            const grades = await ipcRenderer.invoke('get-grades');
+            const gradeMap = Object.fromEntries(grades.map(g => [g.id, g.label]));
+            
+            const tbody = document.getElementById('profs-table');
+            tbody.innerHTML = profs.map(p => `
+                <tr>
+                    <td>${p.nom}</td>
+                    <td>${p.matricule || '-'}</td>
+                    <td>${gradeMap[p.grade_id] || '-'}</td>
+                    <td class="actions">
+                        <button class="btn btn-sm btn-primary" onclick="editProf(${p.id})">✏️</button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteProf(${p.id})">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadProfMatiere() {
+            const profMatiere = await ipcRenderer.invoke('get-prof-matiere');
+            const tbody = document.getElementById('prof-matiere-table');
+            tbody.innerHTML = profMatiere.map(pm => `
+                <tr>
+                    <td>${pm.prof_nom}</td>
+                    <td>${pm.matiere_nom}</td>
+                    <td class="actions">
+                        <button class="btn btn-sm btn-danger" onclick="deleteProfMatiere(${pm.id})">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadFicheCours() {
+            const ficheCours = await ipcRenderer.invoke('get-fiche-cours');
+            const tbody = document.getElementById('fiche-cours-table');
+            tbody.innerHTML = ficheCours.map(fc => `
+                <tr>
+                    <td>${fc.classe_nom}</td>
+                    <td>${fc.matiere_nom}</td>
+                    <td>${fc.prof_nom}</td>
+                    <td>${fc.jour_nom}</td>
+                    <td>${fc.salle_nom}</td>
+                    <td>${fc.heure_debut}</td>
+                    <td>${fc.heure_fin}</td>
+                    <td class="actions">
+                        <button class="btn btn-sm btn-primary" onclick="editFicheCours(${fc.id})">✏️</button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteFicheCours(${fc.id})">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Modal functions
+        let currentEditId = null;
+        let currentPage = null;
+
+        function openModal(type, editId = null) {
+            currentEditId = editId;
+            currentPage = type;
+            const modal = document.getElementById('modal');
+            const title = document.getElementById('modal-title');
+            const body = document.getElementById('modal-body');
+            const saveBtn = document.getElementById('modal-save-btn');
+
+            modal.classList.add('active');
+
+            switch(type) {
+                case 'niveau':
+                    title.textContent = editId ? 'تعديل المستوى' : 'إضافة مستوى';
+                    body.innerHTML = `
+                        <div class="form-group">
+                            <label>اسم المستوى</label>
+                            <input type="text" id="niveau-nom" class="form-control" placeholder="أدخل اسم المستوى">
+                        </div>
+                    `;
+                    if (editId) loadNiveauForEdit(editId);
+                    break;
+
+                case 'classe':
+                    title.textContent = editId ? 'تعديل القسم' : 'إضافة قسم';
+                    body.innerHTML = `
+                        <div class="form-group">
+                            <label>اسم القسم</label>
+                            <input type="text" id="classe-nom" class="form-control" placeholder="أدخل اسم القسم">
+                        </div>
+                        <div class="form-group">
+                            <label>المستوى</label>
+                            <select id="classe-niveau" class="form-control"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>عدد الطلاب</label>
+                            <input type="number" id="classe-effectif" class="form-control" placeholder="عدد الطلاب">
+                        </div>
+                    `;
+                    loadSelectOptions('classe-niveau', 'niveaux');
+                    if (editId) loadClasseForEdit(editId);
+                    break;
+
+                case 'salle':
+                    title.textContent = editId ? 'تعديل القاعة' : 'إضافة قاعة';
+                    body.innerHTML = `
+                        <div class="form-group">
+                            <label>اسم القاعة</label>
+                            <input type="text" id="salle-nom" class="form-control" placeholder="أدخل اسم القاعة">
+                        </div>
+                        <div class="form-group">
+                            <label>السعة</label>
+                            <input type="number" id="salle-capacity" class="form-control" placeholder="سعة القاعة">
+                        </div>
+                    `;
+                    if (editId) loadSalleForEdit(editId);
+                    break;
+
+                case 'matiere':
+                    title.textContent = editId ? 'تعديل المادة' : 'إضافة مادة';
+                    body.innerHTML = `
+                        <div class="form-group">
+                            <label>اسم المادة</label>
+                            <input type="text" id="matiere-nom" class="form-control" placeholder="أدخل اسم المادة">
+                        </div>
+                        <div class="form-group checkbox-group">
+                            <input type="checkbox" id="matiere-optional">
+                            <label for="matiere-optional">مادة اختيارية</label>
+                        </div>
+                    `;
+                    if (editId) loadMatiereForEdit(editId);
+                    break;
+
+                case 'grade':
+                    title.textContent = editId ? 'تعديل الرتبة' : 'إضافة رتبة';
+                    body.innerHTML = `
+                        <div class="form-group">
+                            <label>التسمية</label>
+                            <input type="text" id="grade-label" class="form-control" placeholder="أدخل تسمية الرتبة">
+                        </div>
+                    `;
+                    if (editId) loadGradeForEdit(editId);
+                    break;
+
+                case 'prof':
+                    title.textContent = editId ? 'تعديل الأستاذ' : 'إضافة أستاذ';
+                    body.innerHTML = `
+                        <div class="form-group">
+                            <label>الاسم</label>
+                            <input type="text" id="prof-nom" class="form-control" placeholder="أدخل اسم الأستاذ">
+                        </div>
+                        <div class="form-group">
+                            <label>رقم التعريف</label>
+                            <input type="text" id="prof-matricule" class="form-control" placeholder="رقم التعريف">
+                        </div>
+                        <div class="form-group">
+                            <label>الرتبة</label>
+                            <select id="prof-grade" class="form-control"></select>
+                        </div>
+                    `;
+                    loadSelectOptions('prof-grade', 'grades');
+                    if (editId) loadProfForEdit(editId);
+                    break;
+
+                case 'prof-matiere':
+                    title.textContent = 'إضافة علاقة أستاذ-مادة';
+                    body.innerHTML = `
+                        <div class="form-group">
+                            <label>الأستاذ</label>
+                            <select id="prof-matiere-prof" class="form-control"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>المادة</label>
+                            <select id="prof-matiere-matiere" class="form-control"></select>
+                        </div>
+                    `;
+                    loadSelectOptions('prof-matiere-prof', 'profs');
+                    loadSelectOptions('prof-matiere-matiere', 'matieres');
+                    break;
+
+                case 'fiche-cours':
+                    title.textContent = editId ? 'تعديل الدرس' : 'إضافة درس';
+                    body.innerHTML = `
+                        <div class="form-group">
+                            <label>القسم</label>
+                            <select id="fiche-classe" class="form-control"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>المادة</label>
+                            <select id="fiche-matiere" class="form-control"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>الأستاذ</label>
+                            <select id="fiche-prof" class="form-control"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>اليوم</label>
+                            <select id="fiche-jour" class="form-control"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>القاعة</label>
+                            <select id="fiche-salle" class="form-control"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>وقت البداية</label>
+                            <input type="time" id="fiche-heure-debut" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label>وقت النهاية</label>
+                            <input type="time" id="fiche-heure-fin" class="form-control">
+                        </div>
+                    `;
+                    loadSelectOptions('fiche-classe', 'classes');
+                    loadSelectOptions('fiche-matiere', 'matieres');
+                    loadSelectOptions('fiche-prof', 'profs');
+                    loadSelectOptions('fiche-jour', 'jours');
+                    loadSelectOptions('fiche-salle', 'salles');
+                    if (editId) loadFicheCoursForEdit(editId);
+                    break;
+            }
+
+            saveBtn.onclick = saveData;
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+            currentEditId = null;
+            currentPage = null;
+        }
+
+        async function loadSelectOptions(selectId, dataType) {
+            const data = await ipcRenderer.invoke(`get-${dataType}`);
+            const select = document.getElementById(selectId);
+            if (!select) return;
+            
+            select.innerHTML = '<option value="">اختر...</option>' + 
+                data.map(item => `<option value="${item.id}">${item.nom || item.label || item.name}</option>`).join('');
+        }
+
+        // Save data
+        async function saveData() {
+            try {
+                let result;
+                switch(currentPage) {
+                    case 'niveau':
+                        const nom = document.getElementById('niveau-nom').value;
+                        if (currentEditId) {
+                            result = await ipcRenderer.invoke('update-niveau', currentEditId, nom);
+                        } else {
+                            result = await ipcRenderer.invoke('add-niveau', nom);
+                        }
+                        break;
+
+                    case 'classe':
+                        const classeData = {
+                            nom: document.getElementById('classe-nom').value,
+                            niveau_id: parseInt(document.getElementById('classe-niveau').value) || null,
+                            effectif: parseInt(document.getElementById('classe-effectif').value) || null
+                        };
+                        if (currentEditId) {
+                            result = await ipcRenderer.invoke('update-classe', currentEditId, classeData);
+                        } else {
+                            result = await ipcRenderer.invoke('add-classe', classeData);
+                        }
+                        break;
+
+                    case 'salle':
+                        const salleData = {
+                            nom: document.getElementById('salle-nom').value,
+                            capacity: parseInt(document.getElementById('salle-capacity').value) || null
+                        };
+                        if (currentEditId) {
+                            result = await ipcRenderer.invoke('update-salle', currentEditId, salleData);
+                        } else {
+                            result = await ipcRenderer.invoke('add-salle', salleData);
+                        }
+                        break;
+
+                    case 'matiere':
+                        const matiereData = {
+                            nom: document.getElementById('matiere-nom').value,
+                            is_optional: document.getElementById('matiere-optional').checked
+                        };
+                        if (currentEditId) {
+                            result = await ipcRenderer.invoke('update-matiere', currentEditId, matiereData);
+                        } else {
+                            result = await ipcRenderer.invoke('add-matiere', matiereData);
+                        }
+                        break;
+
+                    case 'grade':
+                        const label = document.getElementById('grade-label').value;
+                        if (currentEditId) {
+                            result = await ipcRenderer.invoke('update-grade', currentEditId, label);
+                        } else {
+                            result = await ipcRenderer.invoke('add-grade', label);
+                        }
+                        break;
+
+                    case 'prof':
+                        const profData = {
+                            nom: document.getElementById('prof-nom').value,
+                            matricule: document.getElementById('prof-matricule').value || null,
+                            grade_id: parseInt(document.getElementById('prof-grade').value) || null
+                        };
+                        if (currentEditId) {
+                            result = await ipcRenderer.invoke('update-prof', currentEditId, profData);
+                        } else {
+                            result = await ipcRenderer.invoke('add-prof', profData);
+                        }
+                        break;
+
+                    case 'prof-matiere':
+                        const profMatiereData = {
+                            prof_id: parseInt(document.getElementById('prof-matiere-prof').value),
+                            matiere_id: parseInt(document.getElementById('prof-matiere-matiere').value)
+                        };
+                        result = await ipcRenderer.invoke('add-prof-matiere', profMatiereData);
+                        break;
+
+                    case 'fiche-cours':
+                        const ficheData = {
+                            classe_id: parseInt(document.getElementById('fiche-classe').value),
+                            matiere_id: parseInt(document.getElementById('fiche-matiere').value),
+                            prof_id: parseInt(document.getElementById('fiche-prof').value),
+                            jour_id: parseInt(document.getElementById('fiche-jour').value),
+                            salle_id: parseInt(document.getElementById('fiche-salle').value),
+                            heure_debut: document.getElementById('fiche-heure-debut').value,
+                            heure_fin: document.getElementById('fiche-heure-fin').value
+                        };
+                        if (currentEditId) {
+                            result = await ipcRenderer.invoke('update-fiche-cours', currentEditId, ficheData);
+                        } else {
+                            result = await ipcRenderer.invoke('add-fiche-cours', ficheData);
+                        }
+                        break;
+                }
+
+                showAlert(currentPage, 'تم الحفظ بنجاح!', 'success');
+                closeModal();
+                loadPageData(currentPage);
+            } catch (error) {
+                showAlert(currentPage, error.message, 'error');
+            }
+        }
+
+        // Edit load functions
+        async function loadNiveauForEdit(id) {
+            const niveaux = await ipcRenderer.invoke('get-niveaux');
+            const niveau = niveaux.find(n => n.id === id);
+            if (niveau) {
+                document.getElementById('niveau-nom').value = niveau.nom;
+            }
+        }
+
+        async function loadClasseForEdit(id) {
+            const classes = await ipcRenderer.invoke('get-classes');
+            const classe = classes.find(c => c.id === id);
+            if (classe) {
+                document.getElementById('classe-nom').value = classe.nom;
+                document.getElementById('classe-niveau').value = classe.niveau_id || '';
+                document.getElementById('classe-effectif').value = classe.effectif || '';
+            }
+        }
+
+        async function loadSalleForEdit(id) {
+            const salles = await ipcRenderer.invoke('get-salles');
+            const salle = salles.find(s => s.id === id);
+            if (salle) {
+                document.getElementById('salle-nom').value = salle.nom;
+                document.getElementById('salle-capacity').value = salle.capacity || '';
+            }
+        }
+
+        async function loadMatiereForEdit(id) {
+            const matieres = await ipcRenderer.invoke('get-matieres');
+            const matiere = matieres.find(m => m.id === id);
+            if (matiere) {
+                document.getElementById('matiere-nom').value = matiere.nom;
+                document.getElementById('matiere-optional').checked = matiere.is_optional;
+            }
+        }
+
+        async function loadGradeForEdit(id) {
+            const grades = await ipcRenderer.invoke('get-grades');
+            const grade = grades.find(g => g.id === id);
+            if (grade) {
+                document.getElementById('grade-label').value = grade.label;
+            }
+        }
+
+        async function loadProfForEdit(id) {
+            const profs = await ipcRenderer.invoke('get-profs');
+            const prof = profs.find(p => p.id === id);
+            if (prof) {
+                document.getElementById('prof-nom').value = prof.nom;
+                document.getElementById('prof-matricule').value = prof.matricule || '';
+                document.getElementById('prof-grade').value = prof.grade_id || '';
+            }
+        }
+
+        async function loadFicheCoursForEdit(id) {
+            const ficheCours = await ipcRenderer.invoke('get-fiche-cours');
+            const fiche = ficheCours.find(f => f.id === id);
+            if (fiche) {
+                document.getElementById('fiche-classe').value = fiche.classe_id;
+                document.getElementById('fiche-matiere').value = fiche.matiere_id;
+                document.getElementById('fiche-prof').value = fiche.prof_id;
+                document.getElementById('fiche-jour').value = fiche.jour_id;
+                document.getElementById('fiche-salle').value = fiche.salle_id;
+                document.getElementById('fiche-heure-debut').value = fiche.heure_debut;
+                document.getElementById('fiche-heure-fin').value = fiche.heure_fin;
+            }
+        }
+
+        // Delete functions
+        async function deleteNiveau(id) {
+            if (confirm('هل أنت متأكد من الحذف؟')) {
+                await ipcRenderer.invoke('delete-niveau', id);
+                loadNiveaux();
+            }
+        }
+
+        async function deleteClasse(id) {
+            if (confirm('هل أنت متأكد من الحذف؟')) {
+                await ipcRenderer.invoke('delete-classe', id);
+                loadClasses();
+            }
+        }
+
+        async function deleteSalle(id) {
+            if (confirm('هل أنت متأكد من الحذف؟')) {
+                await ipcRenderer.invoke('delete-salle', id);
+                loadSalles();
+            }
+        }
+
+        async function deleteMatiere(id) {
+            if (confirm('هل أنت متأكد من الحذف؟')) {
+                await ipcRenderer.invoke('delete-matiere', id);
+                loadMatieres();
+            }
+        }
+
+        async function deleteGrade(id) {
+            if (confirm('هل أنت متأكد من الحذف؟')) {
+                await ipcRenderer.invoke('delete-grade', id);
+                loadGrades();
+            }
+        }
+
+        async function deleteProf(id) {
+            if (confirm('هل أنت متأكد من الحذف؟')) {
+                await ipcRenderer.invoke('delete-prof', id);
+                loadProfs();
+            }
+        }
+
+        async function deleteProfMatiere(id) {
+            if (confirm('هل أنت متأكد من الحذف؟')) {
+                await ipcRenderer.invoke('delete-prof-matiere', id);
+                loadProfMatiere();
+            }
+        }
+
+        async function deleteFicheCours(id) {
+            if (confirm('هل أنت متأكد من الحذف؟')) {
+                await ipcRenderer.invoke('delete-fiche-cours', id);
+                loadFicheCours();
+            }
+        }
+
+        // Alert function
+        function showAlert(page, message, type) {
+            const alertEl = document.getElementById(`alert-${page}`);
+            if (alertEl) {
+                alertEl.textContent = message;
+                alertEl.className = `alert alert-${type} show`;
+                setTimeout(() => alertEl.classList.remove('show'), 3000);
+            } else {
+                alert(message);
+            }
+        }
+
+        // Edit wrapper functions
+        function editNiveau(id, nom) { openModal('niveau', id); }
+        function editClasse(id) { openModal('classe', id); }
+        function editSalle(id) { openModal('salle', id); }
+        function editMatiere(id) { openModal('matiere', id); }
+        function editGrade(id) { openModal('grade', id); }
+        function editProf(id) { openModal('prof', id); }
+        function editFicheCours(id) { openModal('fiche-cours', id); }
+
+        // Initial load
+        loadPageData('fiche-cours');
+    </script>
+</body>
+</html>
